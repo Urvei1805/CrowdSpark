@@ -1,0 +1,35 @@
+{
+  "_format": "hh3-sol-build-info-1",
+  "id": "solc-0_8_28-fee52e71e9b16de66fc84a1235f646adef0de759",
+  "solcVersion": "0.8.28",
+  "solcLongVersion": "0.8.28+commit.7893614a",
+  "userSourceNameMap": {
+    "contracts/Crowdfunding.sol": "project/contracts/Crowdfunding.sol"
+  },
+  "input": {
+    "language": "Solidity",
+    "settings": {
+      "evmVersion": "cancun",
+      "outputSelection": {
+        "*": {
+          "": [
+            "ast"
+          ],
+          "*": [
+            "abi",
+            "evm.bytecode",
+            "evm.deployedBytecode",
+            "evm.methodIdentifiers",
+            "metadata"
+          ]
+        }
+      },
+      "remappings": []
+    },
+    "sources": {
+      "project/contracts/Crowdfunding.sol": {
+        "content": "// SPDX-License-Identifier: MIT\npragma solidity ^0.8.28;\n\ncontract Crowdfunding {\n  struct Campaign {\n    uint256 id;\n    address creator;\n    string title;\n    string description;\n    uint256 goal;\n    uint256 deadline;\n    uint256 amountRaised;\n    bool claimed;\n  }\n\n  uint256 public campaignCount;\n\n  mapping(uint256 => Campaign) private campaigns;\n  mapping(uint256 => mapping(address => uint256)) public contributions;\n\n  event CampaignCreated(\n    uint256 indexed campaignId,\n    address indexed creator,\n    string title,\n    uint256 goal,\n    uint256 deadline\n  );\n  event ContributionReceived(uint256 indexed campaignId, address indexed contributor, uint256 amount);\n  event FundsClaimed(uint256 indexed campaignId, address indexed creator, uint256 amount);\n  event Refunded(uint256 indexed campaignId, address indexed contributor, uint256 amount);\n\n  error CampaignNotFound();\n  error InvalidGoal();\n  error InvalidDuration();\n  error DeadlineReached();\n  error DeadlineNotReached();\n  error NoFundsSent();\n  error NotCreator();\n  error GoalNotMet();\n  error FundsAlreadyClaimed();\n  error NothingToRefund();\n  error TransferFailed();\n\n  function createCampaign(\n    string calldata title,\n    string calldata description,\n    uint256 goal,\n    uint256 durationInDays\n  ) external returns (uint256 campaignId) {\n    if (goal == 0) revert InvalidGoal();\n    if (durationInDays == 0) revert InvalidDuration();\n\n    campaignId = campaignCount;\n    campaignCount += 1;\n\n    campaigns[campaignId] = Campaign({\n      id: campaignId,\n      creator: msg.sender,\n      title: title,\n      description: description,\n      goal: goal,\n      deadline: block.timestamp + (durationInDays * 1 days),\n      amountRaised: 0,\n      claimed: false\n    });\n\n    emit CampaignCreated(campaignId, msg.sender, title, goal, campaigns[campaignId].deadline);\n  }\n\n  function contribute(uint256 campaignId) external payable {\n    Campaign storage campaign = campaigns[campaignId];\n    if (campaign.creator == address(0)) revert CampaignNotFound();\n    if (block.timestamp >= campaign.deadline) revert DeadlineReached();\n    if (msg.value == 0) revert NoFundsSent();\n\n    campaign.amountRaised += msg.value;\n    contributions[campaignId][msg.sender] += msg.value;\n\n    emit ContributionReceived(campaignId, msg.sender, msg.value);\n  }\n\n  function claimFunds(uint256 campaignId) external {\n    Campaign storage campaign = campaigns[campaignId];\n    if (campaign.creator == address(0)) revert CampaignNotFound();\n    if (msg.sender != campaign.creator) revert NotCreator();\n    if (block.timestamp < campaign.deadline) revert DeadlineNotReached();\n    if (campaign.amountRaised < campaign.goal) revert GoalNotMet();\n    if (campaign.claimed) revert FundsAlreadyClaimed();\n\n    campaign.claimed = true;\n    uint256 payout = campaign.amountRaised;\n\n    (bool sent, ) = payable(campaign.creator).call{value: payout}(\"\");\n    if (!sent) revert TransferFailed();\n\n    emit FundsClaimed(campaignId, campaign.creator, payout);\n  }\n\n  function refund(uint256 campaignId) external {\n    Campaign storage campaign = campaigns[campaignId];\n    if (campaign.creator == address(0)) revert CampaignNotFound();\n    if (block.timestamp < campaign.deadline) revert DeadlineNotReached();\n    if (campaign.amountRaised >= campaign.goal) revert GoalNotMet();\n\n    uint256 contributedAmount = contributions[campaignId][msg.sender];\n    if (contributedAmount == 0) revert NothingToRefund();\n\n    contributions[campaignId][msg.sender] = 0;\n\n    (bool sent, ) = payable(msg.sender).call{value: contributedAmount}(\"\");\n    if (!sent) revert TransferFailed();\n\n    emit Refunded(campaignId, msg.sender, contributedAmount);\n  }\n\n  function getCampaign(uint256 campaignId) external view returns (Campaign memory) {\n    Campaign memory campaign = campaigns[campaignId];\n    if (campaign.creator == address(0)) revert CampaignNotFound();\n    return campaign;\n  }\n}\n"
+      }
+    }
+  }
+}

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CrowdSpark</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="page-shell">
+      <section class="hero">
+        <div>
+          <p class="eyebrow">Decentralized Crowdfunding</p>
+          <h1>CrowdSpark helps communities raise funds transparently on-chain.</h1>
+          <p class="hero-copy">
+            Launch campaigns, accept ETH contributions, and let smart contracts enforce claim and refund rules.
+          </p>
+        </div>
+        <div class="hero-card">
+          <button id="connectWalletButton" class="primary-button">Connect MetaMask</button>
+          <p id="walletStatus" class="muted-text">Wallet not connected</p>
+          <p id="contractStatus" class="muted-text">Contract status: not loaded</p>
+        </div>
+      </section>
+
+      <main class="grid">
+        <section class="panel">
+          <div class="panel-heading">
+            <h2>Create a Campaign</h2>
+            <p>Start a transparent fundraiser with a funding goal and deadline.</p>
+          </div>
+          <form id="campaignForm" class="stack">
+            <label>
+              Title
+              <input id="title" type="text" maxlength="60" required />
+            </label>
+            <label>
+              Description
+              <textarea id="description" rows="4" maxlength="240" required></textarea>
+            </label>
+            <label>
+              Goal in ETH
+              <input id="goal" type="number" min="0.01" step="0.01" required />
+            </label>
+            <label>
+              Duration in days
+              <input id="duration" type="number" min="1" step="1" required />
+            </label>
+            <button class="primary-button" type="submit">Create Campaign</button>
+          </form>
+        </section>
+
+        <section class="panel">
+          <div class="panel-heading">
+            <h2>Live Campaigns</h2>
+            <p>Support campaigns, claim funds after success, or refund failed ones.</p>
+          </div>
+          <div id="campaignList" class="campaign-list">
+            <p class="muted-text">No campaigns loaded yet.</p>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+
+    <script src="../node_modules/ethers/dist/ethers.umd.min.js"></script>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
